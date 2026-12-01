@@ -466,7 +466,7 @@ const needsSogas=d=>d.o==='levantador-sogas';
 const isLev=d=>/^levantador/.test(d.o||'');
 const isPel=d=>/^pelham/.test(d.o||'');
 const isBit=d=>d.t==='bit'&&d.s!=='Accesorios';
-const PERS_PRICE=40,CABRESTO_PRICE=40;
+const PERS_PRICE=40,CABRESTO_PRICE=40,CABRESTO_SOGA=13;
 const priceOf=n=>{const x=DATA.find(d=>d.rn===n);return x?Number(x.p):null;};
 const fmtName=n=>String(n).replace(/Equus(?!\s*\(ingl)/g,'Equus (inglés)');
 const VKIND={talle:'Talle',talles:'Talle',color:'Color',colores:'Color',colour:'Color','tamaño':'Tamaño',cuero:'Cuero',medida:'Medida'};
@@ -511,8 +511,9 @@ function groupsFor(d){if(d.id in GCACHE)return GCACHE[d.id];const G=[];const V=v
     G.push({k:'d',t:'Discos de goma',sub:'(par)',type:'radio',def:'',items:it});}
   if(/^Rodillera de cuero/i.test(d.n))G.push({k:'x',t:'Personalización',type:'radio',def:'',note:'Se pueden personalizar con logo o iniciales. Los archivos te los pedimos por WhatsApp.',items:[
     {v:'',l:'Sin personalizar',add:0},{v:'si',l:'Personalizar con logo o iniciales',add:PERS_PRICE,tl:'con personalización con logo o iniciales'}]});
-  if(/^Bozal de cuero crudo/i.test(d.n))G.push({k:'cb',t:'Cabresto',type:'radio',def:'',items:[
-    {v:'',l:'Sin cabresto',add:0},{v:'cuero',l:'Sumar cabresto de cuero',add:CABRESTO_PRICE,tl:'con cabresto de cuero'}]});
+  if(/^Bozal (de cuero crudo|simple)/i.test(d.n)){const it=[{v:'',l:'Sin cabresto',add:0},{v:'soga',l:'Sumar cabresto de soga',add:CABRESTO_SOGA,tl:'con cabresto de soga'}];
+    if(/cuero crudo/i.test(d.n))it.push({v:'cuero',l:'Sumar cabresto de cuero',add:CABRESTO_PRICE,tl:'con cabresto de cuero'});
+    G.push({k:'cb',t:'Cabresto',type:'radio',def:'',items:it});}
   if(d.rn==='Bajador'){const pg=priceOf('Gomas para bajador Equus');if(pg!=null)G.push({k:'g',t:'Gomas para bajador',type:'radio',def:'',items:[
     {v:'',l:'Sin gomas',add:0},{v:'equus',l:'Sumar gomas para bajador Equus (inglés)',em:'Color negro',add:pg,tl:'con gomas para bajador Equus (inglés)'}]});}
   if(/^Cabezada (completa|para levantador)$/i.test(d.rn)){const ci=priceOf('Cierraboca'),cr=priceOf('Cierraboca redondo'),hp=priceOf('Hociquera plana');
