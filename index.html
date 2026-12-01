@@ -491,6 +491,8 @@ function vars(d){if(d.id in VCACHE)return VCACHE[d.id];
   rest=rest.replace(/^[\s.,]+|[\s.,]+$/g,'');
   return VCACHE[d.id]=groups.length?{groups,rest}:null;}
 const shownDetail=d=>{const v=vars(d);return v?v.rest:d.d;};
+const SWATCH={'negro':'#2b2a30','negra':'#2b2a30','blanco':'#f4f4f2','gris':'#8a8f98','azul marino':'#1f2d4d','azul francia':'#1f4fb3','azul':'#0054e3','celeste':'#6cb4e8','rojo':'#b5262c','bordeaux':'#6d1a2a','burgundy':'#6d1a2a','naranja':'#e8661c','marrón':'#6b4226','marron':'#6b4226','fucsia':'#e0218a','rosa bebé':'#f5b9cf','rosa':'#f19de3','violeta':'#6a3fb5','verde inglés':'#1f4a33','verde':'#2f7d3a','natural':'#d9c3a0','amarillo':'#e4c200','beige':'#c8ad7f'};
+const swatchOf=v=>SWATCH[String(v).toLowerCase()]||null;
 const HOC=[['plana','Hociquera plana'],['redonda','Hociquera redonda'],['pfina','Hociquera patria fina'],['pancha','Hociquera patria ancha']];
 const GCACHE={};
 function groupsFor(d){if(d.id in GCACHE)return GCACHE[d.id];const G=[];const V=vars(d);
@@ -630,7 +632,9 @@ function openS(id){const d=BY[id],G=groupsFor(d);cur={id};
   G.forEach(g=>{
     if(g.type==='note'){h+=`<div class="og"><div class="ot">${esc(g.t)}</div><p class="onote">${esc(g.note)}</p></div>`;return;}
     h+=`<div class="og"${g.dep?` id="dep-${g.k}" hidden`:''}><div class="ot">${esc(g.t)}${g.sub?` <small>${esc(g.sub)}</small>`:''}</div>`;
-    if(g.type==='pick'){const wide=g.items.some(i=>i.l.length>9);
+    if(g.type==='pick'&&g.t==='Color'&&g.items.every(i=>swatchOf(i.v))){
+      h+=`<div class="sw">${g.items.map(i=>`<button type="button" class="swb" data-o="${g.k}" data-val="${esc(i.v)}"><span style="background:${swatchOf(i.v)}"></span>${esc(i.l)}</button>`).join('')}</div>`;}
+    else if(g.type==='pick'){const wide=g.items.some(i=>i.l.length>9);
       h+=`<div class="${g.two?'two':'vgrid'+(wide?' wide':'')}">${g.items.map(i=>`<button type="button" class="opt vopt" data-o="${g.k}" data-val="${esc(i.v)}"><span class="ol">${esc(i.l)}</span></button>`).join('')}</div>`;}
     else{h+=g.items.map(i=>`<button type="button" class="opt${i.badge?' best':''}" data-o="${g.k}" data-val="${esc(i.v)}"><span class="ol">${i.badge?`<span class="badge">${esc(i.badge)}</span>`:''}${esc(i.l)}${i.em?`<em>${esc(i.em)}</em>`:''}</span><span class="op">+ USD ${i.add||0}${i.list?` <s>${i.list}</s>`:''}</span></button>`).join('');
       if(g.items.some(i=>i.colors))h+=`<div class="sw" id="discSw" aria-label="Color de los discos">${Object.entries(COLORS).map(([n,c])=>`<button type="button" class="swb" data-o="dc" data-val="${n}" title="${n}"><span style="background:${c}"></span>${n}</button>`).join('')}</div>`;}
