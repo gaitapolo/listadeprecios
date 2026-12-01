@@ -6,10 +6,10 @@
 <title>Gaita Polo</title>
 <meta name="description" content="Solución integral en equipamiento de polo">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://gaitapolo.netlify.app/">
+<meta property="og:url" content="https://gaitapolo.com/">
 <meta property="og:title" content="Gaita Polo">
 <meta property="og:description" content="Solución integral en equipamiento de polo">
-<meta property="og:image" content="https://gaitapolo.netlify.app/fotos/og-gaita-azul.jpg">
+<meta property="og:image" content="https://gaitapolo.com/fotos/og-gaita-azul.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
@@ -353,6 +353,8 @@ a.idle-t{display:block;margin:0;padding:0;text-decoration:none;white-space:nowra
 
 .vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px;}
 .vopt{justify-content:center;text-align:center;}
+.vgrid.wide{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));}
+.og .ot small{font-weight:500;text-transform:none;letter-spacing:0;}
 </style>
 </head>
 <body>
@@ -455,7 +457,7 @@ const onlyLarga=d=>d.o==='pelham-larga';
 const TABKEY={'Jugador':'player','Caballo':'horse','Embocaduras':'bit'};
 let BY={};
 let view='list',tab='player',open={},levF='all',cart={};
-try{cart=JSON.parse(localStorage.getItem('gaita-consulta-web')||'{}')||{};}catch(e){cart={};}
+try{cart=JSON.parse(localStorage.getItem('gaita-consulta-web-v2')||'{}')||{};}catch(e){cart={};}
 
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const usd=n=>'USD '+Number(n).toLocaleString('es-AR');
@@ -463,23 +465,77 @@ const full=d=>d.n+(d.b?' ('+d.b+')':'');
 const needsSogas=d=>d.o==='levantador-sogas';
 const isLev=d=>/^levantador/.test(d.o||'');
 const isPel=d=>/^pelham/.test(d.o||'');
+const isBit=d=>d.t==='bit'&&d.s!=='Accesorios';
+const PERS_PRICE=40,CABRESTO_PRICE=40;
+const priceOf=n=>{const x=DATA.find(d=>d.rn===n);return x?Number(x.p):null;};
+const fmtName=n=>String(n).replace(/Equus(?!\s*\(ingl)/g,'Equus (inglés)');
+const VKIND={talle:'Talle',talles:'Talle',color:'Color',colores:'Color',colour:'Color','tamaño':'Tamaño',cuero:'Cuero',medida:'Medida'};
+const ART={Talle:'el talle',Color:'el color','Tamaño':'el tamaño',Cuero:'el cuero',Medida:'la medida',Pata:'pata larga o corta'};
 const VCACHE={};
-function vars(d){if(d.id in VCACHE)return VCACHE[d.id];let r=null;
-  const m=/(?:^|[.,]\s*)disponibles?\s+en\s+(talles?|colou?r(?:es)?)?\s*([^.]+)/i.exec(d.d||'');
-  if(m){let items=m[2].trim().split(/\s*,\s*|\s+y\s+/).map(x=>x.trim()).filter(Boolean);
-    let kind=m[1]?(/^col/i.test(m[1])?'color':'talle'):'medida',unit='';
-    const um=/^(.*?)\s*(cm|mm|lts?)$/i.exec(items[items.length-1]||'');
-    if(um&&!m[1]){unit=' '+um[2];items[items.length-1]=um[1];}
-    if(kind==='color')items=items.map(x=>x.charAt(0).toUpperCase()+x.slice(1));
-    if(items.length>1)r={kind,items:items.map(x=>x+unit),rest:(d.d.slice(0,m.index)+d.d.slice(m.index+m[0].length)).replace(/^[\s.,]+|[\s.,]+$/g,'')};}
-  return VCACHE[d.id]=r;}
-const VLBL={talle:'Talle',medida:'Medida',color:'Color'};
+function vars(d){if(d.id in VCACHE)return VCACHE[d.id];
+  const src=d.d||'',groups=[],cut=[];
+  const re=/(?:^|[.,]\s*)disponibles?\s+en\s+(talles?|colou?r(?:es)?|tamaño|cuero)?\s*([^.]+)/ig;let m;
+  while((m=re.exec(src))){
+    let parts=m[2].trim().split(/\s*,\s*/);const last=parts.pop()||'';const li=last.lastIndexOf(' y ');
+    if(li>-1)parts.push(last.slice(0,li),last.slice(li+3));else parts.push(last);
+    let items=parts.map(x=>x.trim()).filter(Boolean);
+    const kind=m[1]?m[1].toLowerCase():'medida';
+    if(!m[1]){const um=/^(.*?)\s*cm$/i.exec(items[items.length-1]||'');
+      if(!um)continue;items[items.length-1]=um[1];
+      items=items.map(x=>{const n=parseFloat(x);return x+' cm'+(n?' ('+Math.round(n/2.5)+'")':'');});}
+    items=items.map(x=>x.charAt(0).toUpperCase()+x.slice(1));
+    if(items.length>1){groups.push({kind:VKIND[kind]||'Opción',items});cut.push([m.index,m.index+m[0].length]);}
+  }
+  let rest=src;for(let i=cut.length-1;i>=0;i--)rest=rest.slice(0,cut[i][0])+rest.slice(cut[i][1]);
+  rest=rest.replace(/^[\s.,]+|[\s.,]+$/g,'');
+  return VCACHE[d.id]=groups.length?{groups,rest}:null;}
 const shownDetail=d=>{const v=vars(d);return v?v.rest:d.d;};
-const hasOpts=d=>isLev(d)||isPel(d)||!!vars(d);
+const HOC=[['plana','Hociquera plana'],['redonda','Hociquera redonda'],['pfina','Hociquera patria fina'],['pancha','Hociquera patria ancha']];
+const GCACHE={};
+function groupsFor(d){if(d.id in GCACHE)return GCACHE[d.id];const G=[];const V=vars(d);
+  if(V)V.groups.forEach((g,i)=>G.push({k:'v'+i,t:g.kind,type:'pick',items:g.items.map(x=>({v:x,l:x}))}));
+  if(d.s==='Cabezadas'&&!/frentera diamante|equus/i.test(d.n)&&!(V&&V.groups.some(g=>g.kind==='Color')))
+    G.push({k:'cc',t:'Color',type:'pick',items:['Marrón','Negro'].map(x=>({v:x,l:x}))});
+  if(needsSogas(d))G.push({k:'s',t:'Sogas',type:'radio',def:'none',items:[
+    {v:'none',l:'Sin sogas',add:0,tl:'sin sogas'},
+    {v:'eco',l:'Sogas económicas',add:25,tl:'con sogas económicas'},
+    {v:'prem',l:'Sogas premium',add:65,list:70,badge:'Ahorrás USD 5',em:'Llevándolas con el levantador: USD 65 en lugar de USD 70',tl:'con sogas premium'}]});
+  if(isPel(d))G.push(onlyLarga(d)?{k:'p',t:'Pata',type:'note',fixed:'larga',note:'Este modelo viene solo en pata larga.'}
+    :{k:'p',t:'Pata',type:'pick',two:true,items:[{v:'larga',l:'Pata larga'},{v:'corta',l:'Pata corta'}]});
+  if(isPel(d))G.push({k:'b',t:'Barbada',type:'radio',def:'',items:[
+    {v:'',l:'Barbada incluida',add:0},
+    {v:'prem',l:'Cambiar por barbada premium',add:35,list:40,badge:'Ahorrás USD 5',em:'Sola cuesta USD 40; con el pelham, USD 35',tl:'con barbada premium'}]});
+  if(isBit(d)){const pe=priceOf('Discos de goma Equus'),pc=priceOf('Discos de goma');const it=[{v:'',l:'Sin discos',add:0}];
+    if(pe!=null)it.push({v:'equus',l:'Discos de goma Equus (inglés)',em:'Color negro',add:pe,tl:'con discos de goma Equus (inglés) negro'});
+    it.push({v:'color',l:'Discos de goma de color',em:'Elegí el color abajo',add:pc!=null?pc:5,colors:true,tl:'con discos de goma'});
+    G.push({k:'d',t:'Discos de goma',sub:'(par)',type:'radio',def:'',items:it});}
+  if(/^Rodillera de cuero/i.test(d.n))G.push({k:'x',t:'Personalización',type:'radio',def:'',note:'Se pueden personalizar con logo o iniciales. Los archivos te los pedimos por WhatsApp.',items:[
+    {v:'',l:'Sin personalizar',add:0},{v:'si',l:'Personalizar con logo o iniciales',add:PERS_PRICE,tl:'con personalización con logo o iniciales'}]});
+  if(/^Bozal de cuero crudo/i.test(d.n))G.push({k:'cb',t:'Cabresto',type:'radio',def:'',items:[
+    {v:'',l:'Sin cabresto',add:0},{v:'cuero',l:'Sumar cabresto de cuero',add:CABRESTO_PRICE,tl:'con cabresto de cuero'}]});
+  if(d.rn==='Bajador'){const pg=priceOf('Gomas para bajador Equus');if(pg!=null)G.push({k:'g',t:'Gomas para bajador',type:'radio',def:'',items:[
+    {v:'',l:'Sin gomas',add:0},{v:'equus',l:'Sumar gomas para bajador Equus (inglés)',em:'Color negro',add:pg,tl:'con gomas para bajador Equus (inglés)'}]});}
+  if(/^Cabezada (completa|para levantador)$/i.test(d.rn)){const ci=priceOf('Cierraboca'),cr=priceOf('Cierraboca redondo'),hp=priceOf('Hociquera plana');
+    if(ci!=null&&cr!=null)G.push({k:'ci',t:'Cierraboca',type:'radio',def:'',items:[
+      {v:'',l:'Cierraboca incluido',add:0},{v:'red',l:'Cambiar por cierraboca redondo',em:'Trenzado de cuero crudo',add:cr-ci,tl:'con cierraboca redondo'}]});
+    if(hp!=null)G.push({k:'h',t:'Hociquera',type:'radio',def:'',items:[{v:'',l:'Hociquera plana incluida',add:0}].concat(
+      HOC.slice(1).map(([v,n])=>{const p=priceOf(n);return p==null?null:{v,l:'Cambiar por '+n.toLowerCase(),add:p-hp,tl:'con '+n.toLowerCase()};}).filter(Boolean))});}
+  if(/^Cabezada para pelham$/i.test(d.rn))G.push({k:'h',t:'Hociquera',type:'radio',def:'',items:[{v:'',l:'Sin hociquera',add:0}].concat(
+    HOC.map(([v,n])=>{const p=priceOf(n);return p==null?null:{v,l:'Sumar '+n.toLowerCase(),add:p,tl:'con '+n.toLowerCase()};}).filter(Boolean))});
+  return GCACHE[d.id]=G;}
+const hasOpts=d=>groupsFor(d).some(g=>g.type!=='note');
 const baseId=k=>k.split('|')[0];
 const opts=k=>{const o={};k.split('|').slice(1).forEach(p=>{const i=p.indexOf(':');o[p.slice(0,i)]=p.slice(i+1);});return o;};
 const mkKey=(id,o)=>[id].concat(Object.entries(o).filter(([,v])=>v).map(([a,v])=>a+':'+v)).join('|');
-const unitPrice=k=>{const o=opts(k);return Number(BY[baseId(k)].p)+(o.s?SOG[o.s].add:0)+(o.d?DISC_PRICE:0)+(o.b==='prem'?BARB_ADD:0);};
+function chosen(k){const d=BY[baseId(k)],o=opts(k),out=[];
+  groupsFor(d).forEach(g=>{const v=o[g.k];if(!v)return;
+    if(g.type==='pick'||g.type==='note'){const l=(g.k==='p'?'pata '+v:g.t.toLowerCase()+' '+(g.t==='Talle'?v:v.toLowerCase()));out.push({g,txt:l,html:esc(l.charAt(0).toUpperCase()+l.slice(1)),add:0});return;}
+    const it=g.items.find(i=>i.v===v);if(!it||!it.tl)return;
+    let tl=it.tl;if(it.colors&&o.dc)tl+=' '+o.dc.toLowerCase();
+    out.push({g,it,txt:tl+(it.add?` (USD ${it.add}${it.list?' en lugar de USD '+it.list:''})`:''),
+      html:esc(tl.replace(/^con /,'').replace(/^./,c=>c.toUpperCase()))+(it.add?` +USD ${it.add}${it.list?` <s>USD ${it.list}</s>`:''}`:''),add:it.add||0});});
+  return out;}
+const unitPrice=k=>Number(BY[baseId(k)].p)+chosen(k).reduce((a,c)=>a+c.add,0);
 const countFor=id=>Object.entries(cart).filter(([k])=>baseId(k)===id).reduce((a,[,v])=>a+v,0);
 function ctrl(d){
   if(hasOpts(d)){const c=countFor(d.id);
@@ -518,17 +574,8 @@ function renderSearch(){
 }
 function render(){renderTabs();renderSearch();}
 function totals(){let q=0,t=0;Object.entries(cart).forEach(([k,v])=>{q+=v;t+=v*unitPrice(k);});return{q,t};}
-function extras(k){const o=opts(k),x=[];const V=vars(BY[baseId(k)]);
-  if(o.v&&V)x.push('- '+V.kind+' '+o.v);
-  if(o.s==='none')x.push('sin sogas');
-  if(o.s==='eco')x.push('+ sogas económicas (USD 25)');
-  if(o.s==='prem')x.push('+ sogas premium (USD 65 en lugar de USD 70)');
-  if(o.d)x.push('+ discos de goma '+o.d+' (USD 5)');
-  if(o.p)x.push('- pata '+o.p);
-  if(o.b==='prem')x.push('con barbada premium (+USD 35 en lugar de USD 40)');
-  return x;}
-function lineLabel(k){const d=BY[baseId(k)],x=extras(k);
-  const rd=shownDetail(d);return full(d)+(x.length?' '+x.join(' '):(rd?' - '+rd:''));}
+function lineLabel(k){const d=BY[baseId(k)],x=chosen(k).map(c=>c.txt);
+  const rd=shownDetail(d);return full(d)+(x.length?' - '+x.join(' - '):(rd?' - '+rd:''));}
 let ORDER=null;
 function orderId(){if(!ORDER){ORDER='GP-'+String(Math.floor(10000+Math.random()*90000));}return ORDER;}
 function payVal(){const r=document.querySelector('input[name="pago"]:checked');return r?r.value:'';}
@@ -550,14 +597,12 @@ function refreshCart(){
   document.getElementById('cbCount').textContent=q+(q===1?' producto':' productos');
   document.getElementById('cbTotal').textContent=usd(t);
   document.getElementById('pTotal').textContent=usd(t);
-  document.getElementById('pList').innerHTML=q?Object.entries(cart).map(([k,v])=>{const d=BY[baseId(k)],o=opts(k),xs=[];const V=vars(d);if(o.v&&V)xs.push(VLBL[V.kind]+' '+esc(o.v));
-    if(o.s==='prem')xs.push('Sogas premium USD 65 <s>USD 70</s>');if(o.s==='eco')xs.push('Sogas económicas USD 25');if(o.s==='none')xs.push('Sin sogas');
-    if(o.p)xs.push('Pata '+esc(o.p));if(o.d)xs.push('Discos '+esc(o.d)+' USD 5');if(o.b==='prem')xs.push('Barbada premium +USD 35 <s>USD 40</s>');
+  document.getElementById('pList').innerHTML=q?Object.entries(cart).map(([k,v])=>{const d=BY[baseId(k)],xs=chosen(k).map(c=>c.html);
     const vv=xs.length;const sub=vv?xs.join(' · '):esc([shownDetail(d),d.b].filter(Boolean).join(' · '));
     return `<div class="p-item">${d.f?`<img class="ph" src="fotos/${encodeURI(d.f)}" alt="">`:'<img class="ph none" src="fotos/logo-negro.png" alt="">'}<div class="t">${esc(d.n)}<small>${sub}${vv&&d.b?' · '+esc(d.b):''}</small><div class="qty sm"><button type="button" data-a="dec" data-k="${k}" aria-label="Quitar uno">−</button><span>${v}</span><button type="button" data-a="inc" data-k="${k}" aria-label="Sumar uno">+</button></div></div><div class="r">${usd(unitPrice(k)*v)}<button type="button" data-a="del" data-k="${k}">Quitar</button></div></div>`;}).join('')
     :'<p class="p-note">Todavía no agregaste productos.</p>';
   document.getElementById('send').href=`https://wa.me/${WA}?text=${encodeURIComponent(message())}`;
-  try{localStorage.setItem('gaita-consulta-web',JSON.stringify(cart));}catch(e){}
+  try{localStorage.setItem('gaita-consulta-web-v2',JSON.stringify(cart));}catch(e){}
 }
 function updItem(id){document.querySelectorAll('#i-'+id).forEach(el=>{el.classList.toggle('sel',countFor(id)>0);el.querySelector('.ctl').innerHTML=ctrl(BY[id]);});refreshCart();}
 const panel=document.getElementById('panel'),veil=document.getElementById('veil'),zoom=document.getElementById('zoom'),sog=document.getElementById('sog');
@@ -566,43 +611,38 @@ function closeP(){panel.classList.remove('show');if(!sog.classList.contains('sho
 function openZ(id){const d=BY[id];const im=document.getElementById('zoomImg');im.src='fotos/'+encodeURI(d.f);im.alt=d.n;document.getElementById('zoomCap').textContent=full(d)+' · USD '+d.p;zoom.classList.add('show');document.getElementById('closeZoom').focus();}
 function closeZ(){zoom.classList.remove('show');}
 let cur=null;
-function openS(id){const d=BY[id];cur={id,v:'',s:needsSogas(d)?'none':'',d:'',dc:'',b:isPel(d)?'std':'',p:isPel(d)&&onlyLarga(d)?'larga':''};const V=vars(d);
-  document.getElementById('sogTitle').textContent=isPel(d)?'Elegí la barbada':isLev(d)?'Armá tu levantador':'Elegí '+(V.kind==='medida'?'la medida':'el '+V.kind);
+function optTitle(d,G){if(isLev(d))return 'Armá tu levantador';if(isPel(d))return 'Armá tu pelham';
+  const picks=G.filter(g=>g.type==='pick');if(picks.length===1&&G.length===1)return 'Elegí '+(ART[picks[0].t]||'una opción');return 'Elegí las opciones';}
+function openS(id){const d=BY[id],G=groupsFor(d);cur={id};
+  G.forEach(g=>{cur[g.k]=g.type==='note'?g.fixed:(g.def!==undefined?g.def:'');});cur.dc='';
+  document.getElementById('sogTitle').textContent=optTitle(d,G);
   document.getElementById('sogName').textContent=full(d)+' · '+usd(d.p);
   let h='';
-  if(V){h+=`<div class="og"><div class="ot">${VLBL[V.kind]}</div><div class="vgrid">${V.items.map(x=>`<button type="button" class="opt vopt" data-o="v" data-val="${esc(x)}"><span class="ol">${esc(x)}</span></button>`).join('')}</div>${V.rest?`<p class="onote">${esc(V.rest)}</p>`:''}</div>`;}
-  if(needsSogas(d)){h+=`<div class="og"><div class="ot">Sogas</div>
-   <button type="button" class="opt" data-o="s" data-val="none"><span class="ol">Sin sogas</span><span class="op">+ USD 0</span></button>
-   <button type="button" class="opt" data-o="s" data-val="eco"><span class="ol">Sogas económicas</span><span class="op">+ USD 25</span></button>
-   <button type="button" class="opt best" data-o="s" data-val="prem"><span class="ol"><span class="badge">Ahorrás USD 5</span>Sogas premium<em>Llevándolas con el levantador: USD 65 en lugar de USD 70</em></span><span class="op">+ USD 65 <s>70</s></span></button></div>`;}
-  if(isLev(d)){h+=`<div class="og"><div class="ot">Discos de goma <small>(par)</small></div>
-   <label class="chk"><input type="checkbox" id="discOn"> Sumar discos de goma <b>+ USD 5</b></label>
-   <div class="sw" id="discSw" aria-label="Color de los discos">${Object.entries(COLORS).map(([n,c])=>`<button type="button" class="swb" data-o="dc" data-val="${n}" title="${n}"><span style="background:${c}"></span>${n}</button>`).join('')}</div></div>`;}
-  if(isPel(d)){h+=onlyLarga(d)?`<div class="og"><div class="ot">Pata</div><p class="onote">Este modelo viene solo en pata larga.</p></div>`:`<div class="og"><div class="ot">Pata</div><div class="two">
-   <button type="button" class="opt" data-o="p" data-val="larga"><span class="ol">Pata larga</span></button>
-   <button type="button" class="opt" data-o="p" data-val="corta"><span class="ol">Pata corta</span></button></div></div>`;}
-  if(isPel(d)){h+=`<div class="og"><div class="ot">Barbada</div>
-   <button type="button" class="opt" data-o="b" data-val="std"><span class="ol">Barbada incluida</span><span class="op">+ USD 0</span></button>
-   <button type="button" class="opt best" data-o="b" data-val="prem"><span class="ol"><span class="badge">Ahorrás USD 5</span>Cambiar por barbada premium<em>Sola cuesta USD 40; con el pelham, USD 35</em></span><span class="op">+ USD 35 <s>40</s></span></button></div>`;}
+  G.forEach(g=>{
+    if(g.type==='note'){h+=`<div class="og"><div class="ot">${esc(g.t)}</div><p class="onote">${esc(g.note)}</p></div>`;return;}
+    h+=`<div class="og"><div class="ot">${esc(g.t)}${g.sub?` <small>${esc(g.sub)}</small>`:''}</div>`;
+    if(g.type==='pick'){const wide=g.items.some(i=>i.l.length>9);
+      h+=`<div class="${g.two?'two':'vgrid'+(wide?' wide':'')}">${g.items.map(i=>`<button type="button" class="opt vopt" data-o="${g.k}" data-val="${esc(i.v)}"><span class="ol">${esc(i.l)}</span></button>`).join('')}</div>`;}
+    else{h+=g.items.map(i=>`<button type="button" class="opt${i.badge?' best':''}" data-o="${g.k}" data-val="${esc(i.v)}"><span class="ol">${i.badge?`<span class="badge">${esc(i.badge)}</span>`:''}${esc(i.l)}${i.em?`<em>${esc(i.em)}</em>`:''}</span><span class="op">+ USD ${i.add||0}${i.list?` <s>${i.list}</s>`:''}</span></button>`).join('');
+      if(g.items.some(i=>i.colors))h+=`<div class="sw" id="discSw" aria-label="Color de los discos">${Object.entries(COLORS).map(([n,c])=>`<button type="button" class="swb" data-o="dc" data-val="${n}" title="${n}"><span style="background:${c}"></span>${n}</button>`).join('')}</div>`;}
+    if(g.note&&g.type!=='note')h+=`<p class="onote">${esc(g.note)}</p>`;
+    h+=`</div>`;});
   h+=`<div class="ofoot"><div><span>Total</span><b id="optTotal"></b></div><button type="button" class="send" id="optAdd">${CART_SVG}Agregar a la consulta</button></div>`;
   document.getElementById('sogOpts').innerHTML=h;
-  const on=document.getElementById('discOn');
-  if(on){on.addEventListener('change',()=>{if(!on.checked)cur.dc='';syncOpt();});}
   syncOpt();sog.classList.add('show');veil.classList.add('show');document.getElementById('closeSog').focus();}
-function syncOpt(){if(!cur)return;const d=BY[cur.id];
-  if(cur.dc&&document.getElementById('discOn'))document.getElementById('discOn').checked=true;
-  document.querySelectorAll('#sogOpts [data-o]').forEach(b=>b.classList.toggle('picked',cur[b.dataset.o]===b.dataset.val));
-  const on=document.getElementById('discOn'),sw=document.getElementById('discSw');
-  if(sw)sw.classList.toggle('off',!(on&&on.checked));
-  cur.d=on&&on.checked?(cur.dc||'?'):'';
-  const t=Number(d.p)+(cur.s?SOG[cur.s].add:0)+(cur.d?DISC_PRICE:0)+(cur.b==='prem'?BARB_ADD:0);
-  document.getElementById('optTotal').textContent=usd(t);
-  const btn=document.getElementById('optAdd');const V=vars(d),needV=V&&!cur.v,needP=isPel(d)&&!cur.p,bad=cur.d==='?'||needP||needV;btn.disabled=bad;
-  btn.lastChild.textContent=needV?'Elegí '+(V.kind==='medida'?'la medida':'el '+V.kind):needP?'Elegí pata larga o corta':cur.d==='?'?'Elegí el color de los discos':'Agregar a la consulta';}
-function confirmOpt(){if(!cur||cur.d==='?'||(isPel(BY[cur.id])&&!cur.p)||(vars(BY[cur.id])&&!cur.v))return;const o={v:cur.v,s:cur.s,p:cur.p,d:cur.d,b:cur.b==='prem'?'prem':''};const k=mkKey(cur.id,o);cart[k]=(cart[k]||0)+1;const id=cur.id;closeS();updItem(id);}
+function curKey(){const d=BY[cur.id],o={};groupsFor(d).forEach(g=>{if(cur[g.k])o[g.k]=cur[g.k];});
+  const dg=groupsFor(d).find(g=>g.k==='d');if(dg&&cur.d==='color'&&cur.dc)o.dc=cur.dc;return mkKey(cur.id,o);}
+function missingOpt(){const d=BY[cur.id];for(const g of groupsFor(d)){if(g.type==='pick'&&!cur[g.k])return 'Elegí '+(ART[g.t]||g.t.toLowerCase());}
+  if(cur.d==='color'&&!cur.dc)return 'Elegí el color de los discos';return '';}
+function syncOpt(){if(!cur)return;
+  document.querySelectorAll('#sogOpts [data-o]').forEach(b=>b.classList.toggle('picked',(cur[b.dataset.o]||'')===b.dataset.val));
+  const sw=document.getElementById('discSw');if(sw)sw.classList.toggle('off',cur.d!=='color');
+  document.getElementById('optTotal').textContent=usd(unitPrice(curKey()));
+  const btn=document.getElementById('optAdd'),miss=missingOpt();btn.disabled=!!miss;btn.lastChild.textContent=miss||'Agregar a la consulta';}
+function confirmOpt(){if(!cur||missingOpt())return;const k=curKey();cart[k]=(cart[k]||0)+1;const id=cur.id;closeS();updItem(id);}
 function closeS(){sog.classList.remove('show');if(!panel.classList.contains('show'))veil.classList.remove('show');}
 document.addEventListener('click',e=>{
-  const oo=e.target.closest('[data-o]');if(oo){cur[oo.dataset.o]=oo.dataset.val;syncOpt();return;}
+  const oo=e.target.closest('[data-o]');if(oo){cur[oo.dataset.o]=oo.dataset.val;if(oo.dataset.o==='dc')cur.d='color';syncOpt();return;}
   if(e.target.closest('#optAdd')){confirmOpt();return;}
   const z=e.target.closest('[data-zoom]');if(z){openZ(z.dataset.zoom);return;}
   const lf=e.target.closest('[data-lf]');if(lf){levF=lf.dataset.lf;renderTabs();return;}
@@ -656,7 +696,7 @@ document.getElementById('openPanel').addEventListener('click',()=>setStep(1));
 function loadData(){
   const c=document.getElementById('content');c.innerHTML='<p class="loading">Cargando productos...</p>';
   fetch(API_URL).then(r=>r.json()).then(j=>{
-    DATA=(j.productos||[]).map(d=>Object.assign({},d,{t:TABKEY[d.t]||d.t,p:String(d.p),id:'p'+(d.n+'|'+d.b).replace(/[^A-Za-z0-9]/g,'').slice(0,40)+'_'+Math.abs([...(d.n+d.b+d.s)].reduce((a,ch)=>(a*31+ch.charCodeAt(0))|0,7))}));
+    DATA=(j.productos||[]).map(d=>Object.assign({},d,{rn:d.n,n:fmtName(d.n),t:TABKEY[d.t]||d.t,p:String(d.p),id:'p'+(d.n+'|'+d.b).replace(/[^A-Za-z0-9]/g,'').slice(0,40)+'_'+Math.abs([...(d.n+d.b+d.s+'|'+(d.d||''))].reduce((a,ch)=>(a*31+ch.charCodeAt(0))|0,7))}));
     BY={};DATA.forEach(d=>BY[d.id]=d);
     Object.keys(cart).forEach(k=>{if(!BY[k.split('|')[0]])delete cart[k];});
     render();refreshCart();
