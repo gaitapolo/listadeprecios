@@ -353,6 +353,7 @@ a.idle-t{display:block;margin:0;padding:0;text-decoration:none;white-space:nowra
 
 .vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px;}
 .vopt{justify-content:center;text-align:center;}
+.og[hidden],.opt[hidden]{display:none!important;}
 .vgrid.wide{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));}
 .og .ot small{font-weight:500;text-transform:none;letter-spacing:0;}
 </style>
@@ -493,7 +494,13 @@ const shownDetail=d=>{const v=vars(d);return v?v.rest:d.d;};
 const HOC=[['plana','Hociquera plana'],['redonda','Hociquera redonda'],['pfina','Hociquera patria fina'],['pancha','Hociquera patria ancha']];
 const GCACHE={};
 function groupsFor(d){if(d.id in GCACHE)return GCACHE[d.id];const G=[];const V=vars(d);
-  if(V)V.groups.forEach((g,i)=>G.push({k:'v'+i,t:g.kind,type:'pick',items:g.items.map(x=>({v:x,l:x}))}));
+  if(V)V.groups.forEach((g,i)=>{
+    const sp=g.items.map(x=>{const m=/^(.*\S)\s+(marrón|negro|negra|marron)$/i.exec(x);return m?[m[1],m[2].charAt(0).toUpperCase()+m[2].slice(1).toLowerCase()]:null;});
+    if(g.kind==='Cuero'&&sp.every(Boolean)){const map={},tipos=[];sp.forEach(([t,c])=>{if(!map[t]){map[t]=[];tipos.push(t);}map[t].push(c);});
+      G.push({k:'v'+i,t:'Cuero',type:'pick',items:tipos.map(x=>({v:x,l:x})),child:'v'+i+'c'});
+      const cols=[];tipos.forEach(t=>map[t].forEach(c=>{if(!cols.includes(c))cols.push(c);}));
+      G.push({k:'v'+i+'c',t:'Color',type:'pick',dep:'v'+i,map,items:cols.map(x=>({v:x,l:x}))});}
+    else G.push({k:'v'+i,t:g.kind,type:'pick',items:g.items.map(x=>({v:x,l:x}))});});
   if(d.s==='Cabezadas'&&!/frentera diamante|equus/i.test(d.n)&&!(V&&V.groups.some(g=>g.kind==='Color')))
     G.push({k:'cc',t:'Color',type:'pick',items:['Marrón','Negro'].map(x=>({v:x,l:x}))});
   if(needsSogas(d))G.push({k:'s',t:'Sogas',type:'radio',def:'none',items:[
@@ -530,7 +537,8 @@ const opts=k=>{const o={};k.split('|').slice(1).forEach(p=>{const i=p.indexOf(':
 const mkKey=(id,o)=>[id].concat(Object.entries(o).filter(([,v])=>v).map(([a,v])=>a+':'+v)).join('|');
 function chosen(k){const d=BY[baseId(k)],o=opts(k),out=[];
   groupsFor(d).forEach(g=>{const v=o[g.k];if(!v)return;
-    if(g.type==='pick'||g.type==='note'){const l=(g.k==='p'?'pata '+v:g.t.toLowerCase()+' '+(g.t==='Talle'?v:v.toLowerCase()));out.push({g,txt:l,html:esc(l.charAt(0).toUpperCase()+l.slice(1)),add:0});return;}
+    if(g.dep)return;
+    if(g.type==='pick'||g.type==='note'){const l=(g.k==='p'?'pata '+v:g.t.toLowerCase()+' '+(g.t==='Talle'?v:v.toLowerCase()))+(g.child&&o[g.child]?' '+o[g.child].toLowerCase():'');out.push({g,txt:l,html:esc(l.charAt(0).toUpperCase()+l.slice(1)),add:0});return;}
     const it=g.items.find(i=>i.v===v);if(!it||!it.tl)return;
     let tl=it.tl;if(it.colors&&o.dc)tl+=' '+o.dc.toLowerCase();
     out.push({g,it,txt:tl+(it.add?` (USD ${it.add}${it.list?' en lugar de USD '+it.list:''})`:''),
@@ -621,7 +629,7 @@ function openS(id){const d=BY[id],G=groupsFor(d);cur={id};
   let h='';
   G.forEach(g=>{
     if(g.type==='note'){h+=`<div class="og"><div class="ot">${esc(g.t)}</div><p class="onote">${esc(g.note)}</p></div>`;return;}
-    h+=`<div class="og"><div class="ot">${esc(g.t)}${g.sub?` <small>${esc(g.sub)}</small>`:''}</div>`;
+    h+=`<div class="og"${g.dep?` id="dep-${g.k}" hidden`:''}><div class="ot">${esc(g.t)}${g.sub?` <small>${esc(g.sub)}</small>`:''}</div>`;
     if(g.type==='pick'){const wide=g.items.some(i=>i.l.length>9);
       h+=`<div class="${g.two?'two':'vgrid'+(wide?' wide':'')}">${g.items.map(i=>`<button type="button" class="opt vopt" data-o="${g.k}" data-val="${esc(i.v)}"><span class="ol">${esc(i.l)}</span></button>`).join('')}</div>`;}
     else{h+=g.items.map(i=>`<button type="button" class="opt${i.badge?' best':''}" data-o="${g.k}" data-val="${esc(i.v)}"><span class="ol">${i.badge?`<span class="badge">${esc(i.badge)}</span>`:''}${esc(i.l)}${i.em?`<em>${esc(i.em)}</em>`:''}</span><span class="op">+ USD ${i.add||0}${i.list?` <s>${i.list}</s>`:''}</span></button>`).join('');
@@ -633,9 +641,12 @@ function openS(id){const d=BY[id],G=groupsFor(d);cur={id};
   syncOpt();sog.classList.add('show');veil.classList.add('show');document.getElementById('closeSog').focus();}
 function curKey(){const d=BY[cur.id],o={};groupsFor(d).forEach(g=>{if(cur[g.k])o[g.k]=cur[g.k];});
   const dg=groupsFor(d).find(g=>g.k==='d');if(dg&&cur.d==='color'&&cur.dc)o.dc=cur.dc;return mkKey(cur.id,o);}
-function missingOpt(){const d=BY[cur.id];for(const g of groupsFor(d)){if(g.type==='pick'&&!cur[g.k])return 'Elegí '+(ART[g.t]||g.t.toLowerCase());}
+function missingOpt(){const d=BY[cur.id];for(const g of groupsFor(d)){if(g.type==='pick'&&!cur[g.k])return g.dep?'Elegí el color':'Elegí '+(ART[g.t]||g.t.toLowerCase());}
   if(cur.d==='color'&&!cur.dc)return 'Elegí el color de los discos';return '';}
 function syncOpt(){if(!cur)return;
+  groupsFor(BY[cur.id]).filter(g=>g.dep).forEach(g=>{const box=document.getElementById('dep-'+g.k),par=cur[g.dep],av=par?(g.map[par]||[]):[];
+    if(box)box.hidden=!par;if(cur[g.k]&&!av.includes(cur[g.k]))cur[g.k]='';if(par&&av.length===1)cur[g.k]=av[0];
+    if(box)box.querySelectorAll('[data-o]').forEach(b=>{b.hidden=!av.includes(b.dataset.val);});});
   document.querySelectorAll('#sogOpts [data-o]').forEach(b=>b.classList.toggle('picked',(cur[b.dataset.o]||'')===b.dataset.val));
   const sw=document.getElementById('discSw');if(sw)sw.classList.toggle('off',cur.d!=='color');
   document.getElementById('optTotal').textContent=usd(unitPrice(curKey()));
