@@ -180,6 +180,9 @@ details li{margin-bottom:6px}
 .opt .box{display:block;border:1.5px solid var(--line);border-radius:12px;padding:12px;background:var(--bg);height:100%;font-weight:500;font-size:14px;line-height:1.35}
 .opt input:checked+.box{border-color:var(--navy);box-shadow:0 0 0 2px var(--navy);background:var(--card)}
 .opt .box img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;margin-bottom:8px}
+#modelos{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+#modelos .box{display:flex;align-items:center;justify-content:center;text-align:center;padding:8px 10px;font-size:13px;min-height:52px}
+@media(max-width:640px){#modelos{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .leathers{grid-template-columns:repeat(auto-fill,minmax(min(100%,104px),1fr))}
 .leathers .box{padding:8px;text-align:center}
 .optbad .box{border-color:var(--err)}
