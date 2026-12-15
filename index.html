@@ -356,6 +356,14 @@ a.idle-t{display:block;margin:0;padding:0;text-decoration:none;white-space:nowra
 .og[hidden],.opt[hidden]{display:none!important;}
 .vgrid.wide{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));}
 .og .ot small{font-weight:500;text-transform:none;letter-spacing:0;}
+.add.custom{background:var(--green);border-color:var(--green);color:#fff;text-decoration:none;}
+.add.custom:hover{background:#34503f;}
+.custom-cta{display:flex;align-items:center;gap:14px;background:var(--green);color:#fff;text-decoration:none;border-radius:12px;padding:14px 16px;margin:12px;}
+.custom-cta:hover{background:#34503f;}
+.custom-cta svg{flex:none;width:30px;height:30px;}
+.custom-cta b{display:block;font-size:14.5px;font-weight:600;}
+.custom-cta span{display:block;font-size:12.5px;opacity:.9;}
+.custom-cta .go{margin-left:auto;font-size:12.5px;font-weight:600;border:1.5px solid rgba(255,255,255,.7);border-radius:8px;padding:7px 12px;white-space:nowrap;opacity:1;}
 </style>
 </head>
 <body>
@@ -548,7 +556,10 @@ function chosen(k){const d=BY[baseId(k)],o=opts(k),out=[];
   return out;}
 const unitPrice=k=>Number(BY[baseId(k)].p)+chosen(k).reduce((a,c)=>a+c.add,0);
 const countFor=id=>Object.entries(cart).filter(([k])=>baseId(k)===id).reduce((a,[,v])=>a+v,0);
+const isCustom=d=>/a medida/i.test(d.d||'');
+const CUSTOM_CTA=`<a class="custom-cta" href="/botas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17 17 3l4 4L7 21H3v-4z"/><path d="m13 7 2 2M10 10l2 2M7 13l2 2"/></svg><div><b>Botas personalizadas</b><span>Hacé tu pedido a medida con tus medidas</span></div><span class="go">Personalizar</span></a>`;
 function ctrl(d){
+  if(isCustom(d))return `<a class="add custom" href="/botas">Personalizar</a>`;
   if(hasOpts(d)){const c=countFor(d.id);
     return `${c?`<div class="incart">${c} en tu consulta</div>`:''}<button type="button" class="add" data-a="choose" data-id="${d.id}">${CART_SVG}Agregar</button>`;}
   const q=cart[d.id]||0;
@@ -570,6 +581,7 @@ function renderTabs(){
   document.getElementById('content').innerHTML=`<div class="tab-panel active">`+secs.map(s=>{
     let items=DATA.filter(d=>d.t===tab&&d.s===s);const key=tab+'|'+s,isOpen=!!open[key],total=items.length;
     let extra='';
+    if(s==='Botas')extra=CUSTOM_CTA;
     if(s==='Levantadores'){extra=levFilter();if(levF!=='all')items=items.filter(d=>/doble/i.test(d.n)===(levF==='doble'));}
     return `<div class="section ${tab}${isOpen?' open':''}"><button type="button" class="section-hd" data-sec="${esc(key)}" aria-expanded="${isOpen}"><div class="section-left"><span class="sec-name">${esc(s)}</span><span class="sec-count">${total} producto${total===1?'':'s'}</span></div><svg class="chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg></button><div class="section-body">${isOpen?extra+wrap(items):''}</div></div>`;
   }).join('')+`</div>`;
@@ -581,7 +593,7 @@ function renderSearch(){
   const m=DATA.filter(d=>(d.n+' '+d.d+' '+d.b+' '+d.s).toLowerCase().includes(q));
   box.classList.add('active');tabsW.style.display='none';content.style.display='none';
   rc.textContent=m.length+(m.length===1?' resultado':' resultados');
-  document.getElementById('searchResultsBody').innerHTML=m.length?wrap(m):'<p style="padding:20px;text-align:center;color:#aaa;font-size:13px">Sin resultados</p>';
+  document.getElementById('searchResultsBody').innerHTML=(/bota|medida|personaliz/.test(q)?CUSTOM_CTA:'')+(m.length?wrap(m):'<p style="padding:20px;text-align:center;color:#aaa;font-size:13px">Sin resultados</p>');
 }
 function render(){renderTabs();renderSearch();}
 function totals(){let q=0,t=0;Object.entries(cart).forEach(([k,v])=>{q+=v;t+=v*unitPrice(k);});return{q,t};}
